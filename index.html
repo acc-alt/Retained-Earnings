@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>盈餘分配小幫手 - 股東盈餘分配計算系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Noto+Sans+TC:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #fdfcfb 0%, #e2d1c3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .spring-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            background-color: #f0fdf4;
+            background-image: radial-gradient(#ffedfa 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .flower {
+            position: absolute;
+            fill: #ffb7c5;
+            opacity: 0.6;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        .input-focus:focus {
+            ring: 2px;
+            ring-color: #f472b6;
+            border-color: #f472b6;
+            outline: none;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div id="spring-background" class="spring-bg"></div>
+
+    <div class="max-w-5xl mx-auto">
+        <!-- 標題區 -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-pink-600 mb-2">🌸 盈餘分配小幫手</h1>
+            <p class="text-gray-500 italic">HERHSIN</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <section class="lg:col-span-1">
+                <div class="glass-card p-6 rounded-3xl h-full border-t-4 border-pink-300">
+                    <h2 class="text-xl font-semibold text-gray-700 mb-4 flex items-center">
+                        <span class="mr-2">🌱</span> 第一部分：盈餘基礎
+                    </h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-600 mb-1">本期稅前損益</label>
+                            <input type="number" id="preTaxProfit" value="" placeholder="請輸入金額" oninput="calculateAll()" 
+                                   class="w-full px-4 py-2 rounded-xl border border-gray-200 input-focus transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-600 mb-1">本期所得稅費用 (請手動輸入)</label>
+                            <input type="number" id="incomeTax" value="" placeholder="請輸入金額" oninput="calculateAll()"
+                                   class="w-full px-4 py-2 rounded-xl border border-gray-200 input-focus transition-all">
+                        </div>
+                        <hr class="border-pink-100">
+                        <div class="bg-pink-50 p-4 rounded-2xl">
+                            <div class="flex justify-between mb-2">
+                                <span class="text-gray-600">稅後淨利:</span>
+                                <span id="netProfitDisplay" class="font-bold text-pink-700">NT$ 0</span>
+                            </div>
+                            <div class="flex justify-between mb-2">
+                                <span class="text-gray-600">法定盈餘公積 (10%):</span>
+                                <span id="legalReserveDisplay" class="font-bold text-pink-700">NT$ 0</span>
+                            </div>
+                            <div class="flex justify-between border-t border-pink-200 pt-2">
+                                <span class="font-semibold text-gray-700">可供分配盈餘:</span>
+                                <span id="distributableDisplay" class="font-bold text-green-600 text-lg">NT$ 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="lg:col-span-2">
+                <div class="glass-card p-6 rounded-3xl border-t-4 border-green-300">
+                    <h2 class="text-xl font-semibold text-gray-700 mb-4 flex items-center">
+                        <span class="mr-2">💰</span> 第二部分：稅金試算
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                        <div class="bg-green-50 p-6 rounded-2xl">
+                            <p class="text-sm text-gray-600 mb-1 italic">未分配金額：<span id="remainingAmountDisplay" class="font-bold">NT$ 0</span></p>
+                            <p class="text-xs text-gray-500 mb-2">「若盈餘不分配，需加徵未分配盈餘稅」</p>
+                            <div class="text-3xl font-bold text-red-500" id="retainedTaxDisplay">NT$ 0</div>
+                            <p class="text-xs text-red-400 mt-1">* 依稅法規定以 5% 計算</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600 leading-relaxed text-sm">
+                                💡 <b>自動試算說明：</b><br>
+                                目前您的可分配總額為 <span id="summaryDistributable" class="font-bold text-green-600">0</span>。<br>
+                                當您在下方「股東分配名單」輸入分配金額時，系統會自動扣除。<b>剩餘未發放的部分，將產生 5% 的額外稅金。</b>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-3xl border-t-4 border-blue-300 mt-8">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-gray-700 flex items-center">
+                            <span class="mr-2">👥</span> 第三部分：股東分配名單
+                        </h2>
+                        <button onclick="addShareholder()" class="bg-pink-400 hover:bg-pink-500 text-white px-4 py-2 rounded-full text-sm font-medium transition-all transform hover:scale-105 shadow-md">
+                            + 新增股東
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="text-gray-500 text-sm border-b border-gray-100">
+                                    <th class="pb-3 font-medium">股東姓名</th>
+                                    <th class="pb-3 font-medium">分配金額 (NT$)</th>
+                                    <th class="pb-3 font-medium text-right">二代健保 (2.11%)</th>
+                                    <th class="pb-3 font-medium text-right">實付金額</th>
+                                    <th class="pb-3"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="shareholderBody">
+                                <!-- 動態產生的行 -->
+                            </tbody>
+                            <tfoot>
+                                <tr class="border-t-2 border-pink-50">
+                                    <td class="pt-4 font-bold text-gray-700">合計分配</td>
+                                    <td class="pt-4 font-bold text-pink-600" id="totalDistributedDisplay">NT$ 0</td>
+                                    <td class="pt-4 text-right text-gray-500" id="totalNhiDisplay">NT$ 0</td>
+                                    <td class="pt-4 text-right font-bold text-gray-800" id="totalNetPaidDisplay">NT$ 0</td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- 頁尾提示 -->
+        <div id="messageBox" class="mt-8 hidden">
+            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-xl">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <span class="text-yellow-400">⚠️</span>
+                    </div>
+                    <div class="ml-3">
+                        <p class="text-sm text-yellow-700" id="messageContent"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const NHI_RATE = 0.0211;
+        const RETAINED_TAX_RATE = 0.05;
+        const LEGAL_RESERVE_RATE = 0.10;
+
+
+        function createFlowers() {
+            const container = document.getElementById('spring-background');
+            const flowerCount = 15;
+            for (let i = 0; i < flowerCount; i++) {
+                const flower = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                flower.setAttribute("viewBox", "0 0 24 24");
+                flower.classList.add("flower");
+                flower.innerHTML = `<path d="M12,2C12,2 14.5,7 18,7C21.5,7 22,10 20,12C22,14 21.5,17 18,17C14.5,17 12,22 12,22C12,22 9.5,17 6,17C2.5,17 2,14 4,12C2,10 2.5,7 6,7C9.5,7 12,2 12,2Z"/>`;
+                
+                const size = Math.random() * 20 + 10;
+                flower.style.width = `${size}px`;
+                flower.style.left = `${Math.random() * 100}vw`;
+                flower.style.animationDuration = `${Math.random() * 5 + 5}s`;
+                flower.style.animationDelay = `${Math.random() * 5}s`;
+                
+                container.appendChild(flower);
+            }
+        }
+
+        function formatCurrency(num) {
+            return "NT$ " + Math.round(num).toLocaleString();
+        }
+
+        function calculateAll() {
+            const preTax = parseFloat(document.getElementById('preTaxProfit').value) || 0;
+            const incomeTax = parseFloat(document.getElementById('incomeTax').value) || 0;
+
+            // 稅後淨利 = 稅前 - 所得稅 (現在由使用者手動輸入所得稅)
+            const netProfit = preTax - incomeTax;
+            const legalReserve = netProfit > 0 ? netProfit * LEGAL_RESERVE_RATE : 0;
+            const distributable = netProfit - legalReserve;
+
+            document.getElementById('netProfitDisplay').innerText = formatCurrency(netProfit);
+            document.getElementById('legalReserveDisplay').innerText = formatCurrency(legalReserve);
+            document.getElementById('distributableDisplay').innerText = formatCurrency(distributable);
+            document.getElementById('summaryDistributable').innerText = formatCurrency(distributable);
+
+            let totalDistributed = 0;
+            let totalNhi = 0;
+            let totalNetPaid = 0;
+
+            const rows = document.querySelectorAll('.shareholder-row');
+            rows.forEach(row => {
+                const amountInput = row.querySelector('.amount-input');
+                const amount = parseFloat(amountInput.value) || 0;
+                
+                const nhi = amount >= 20000 ? amount * NHI_RATE : 0; 
+                const netPaid = amount - nhi;
+
+                row.querySelector('.nhi-display').innerText = formatCurrency(nhi);
+                row.querySelector('.net-paid-display').innerText = formatCurrency(netPaid);
+
+                totalDistributed += amount;
+                totalNhi += nhi;
+                totalNetPaid += netPaid;
+            });
+
+            document.getElementById('totalDistributedDisplay').innerText = formatCurrency(totalDistributed);
+            document.getElementById('totalNhiDisplay').innerText = formatCurrency(totalNhi);
+            document.getElementById('totalNetPaidDisplay').innerText = formatCurrency(totalNetPaid);
+
+            const remaining = distributable - totalDistributed;
+            const finalRemaining = remaining > 0 ? remaining : 0;
+            const retainedTax = finalRemaining * RETAINED_TAX_RATE;
+            
+            document.getElementById('remainingAmountDisplay').innerText = formatCurrency(finalRemaining);
+            document.getElementById('retainedTaxDisplay').innerText = formatCurrency(retainedTax);
+
+            const messageBox = document.getElementById('messageBox');
+            if (totalDistributed > distributable) {
+                messageBox.classList.remove('hidden');
+                document.getElementById('messageContent').innerText = "警告：分配總額已超過可供分配盈餘，請核對金額。";
+            } else {
+                messageBox.classList.add('hidden');
+            }
+        }
+
+        function addShareholder(name = "", amount = 0) {
+            const tbody = document.getElementById('shareholderBody');
+            const tr = document.createElement('tr');
+            tr.className = "shareholder-row border-b border-gray-50 group hover:bg-pink-50 transition-colors";
+            
+            tr.innerHTML = `
+                <td class="py-4">
+                    <input type="text" placeholder="股東姓名" value="${name}" 
+                           class="w-full bg-transparent border-b border-transparent group-hover:border-pink-200 focus:border-pink-400 outline-none transition-all">
+                </td>
+                <td class="py-4">
+                    <input type="number" value="${amount}" oninput="calculateAll()"
+                           class="amount-input w-32 px-3 py-1 rounded-lg border border-gray-100 input-focus transition-all">
+                </td>
+                <td class="py-4 text-right text-gray-500 nhi-display">NT$ 0</td>
+                <td class="py-4 text-right font-medium text-gray-700 net-paid-display">NT$ 0</td>
+                <td class="py-4 text-right">
+                    <button onclick="removeRow(this)" class="text-gray-300 hover:text-red-400 transition-colors">✕</button>
+                </td>
+            `;
+            
+            tbody.appendChild(tr);
+            calculateAll();
+        }
+
+        function removeRow(btn) {
+            btn.closest('tr').remove();
+            calculateAll();
+        }
+
+        // 初始化
+        window.onload = function() {
+            createFlowers();
+            addShareholder("", ""); // 預設新增一行空白股東
+            calculateAll();
+        };
+    </script>
+</body>
+</html>
